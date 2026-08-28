@@ -48,3 +48,34 @@ if [ ! -s "$TEMP_CSV" ]; then
     echo "Error: Downloaded dataset is empty." >&2
     exit 1
 fi
+
+# -----------------------------------------------------------------------------
+# 3. CSV Parsing & Year Extraction
+# -----------------------------------------------------------------------------
+awk -F',' '
+BEGIN {
+    # FPAT pattern matches unquoted fields or quoted string fields
+    FPAT = "([^,]+)|(\"[^\"]+\")"
+}
+NR > 1 {
+    name = $2
+    location = $5
+    founded_raw = $8
+
+    # Trim leading and trailing double quotes
+    gsub(/^"|"$/, "", name)
+    gsub(/^"|"$/, "", location)
+    gsub(/^"|"$/, "", founded_raw)
+
+    # Extract 4-digit founding year using regex
+    year = ""
+    if (match(founded_raw, /[0-9]{4}/)) {
+        year = substr(founded_raw, RSTART, RLENGTH)
+    } else {
+        year = "N/A"
+    }
+
+    if (name != "" && location != "") {
+        printf "%s\t%s\t%s\n", year, name, location
+    }
+}' "$TEMP_CSV"
