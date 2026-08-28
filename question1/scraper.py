@@ -115,3 +115,69 @@ def parse_products(html_content: str, search_term: str) -> list[dict[str, str]]:
         })
 
     return products
+
+
+def display_products(products: list[dict[str, str]], search_term: str) -> None:
+    """
+    Prints extracted product information in a clean, readable tabular format.
+    
+    Args:
+        products (list[dict[str, str]]): Extracted product list.
+        search_term (str): User supplied search query.
+    """
+    print(f"\n Search Results for: '{search_term}'")
+    print("=" * 80)
+
+    if not products:
+        print(f"No products found matching '{search_term}'.")
+        print("=" * 80)
+        return
+
+    print(f"Total Products Found: {len(products)}\n")
+    header = f"{'S.No':<6} | {'Product Name':<52} | {'Selling Price':<14}"
+    print(header)
+    print("-" * 80)
+
+    for idx, prod in enumerate(products, 1):
+        name = prod['name']
+        # Truncate long product names for clean table display
+        if len(name) > 50:
+            display_name = name[:47] + "..."
+        else:
+            display_name = name
+        price = prod['price']
+        print(f"{idx:<6} | {display_name:<52} | {price:<14}")
+
+    print("=" * 80 + "\n")
+
+
+def main() -> None:
+    # Ensure stdout handles UTF-8 (such as ₹ Indian Rupee symbol) on Windows consoles
+    if sys.stdout.encoding and sys.stdout.encoding.lower() != 'utf-8':
+        try:
+            sys.stdout.reconfigure(encoding='utf-8')
+        except Exception:
+            pass
+
+    # Accept search term from CLI argument or prompt interactively
+    if len(sys.argv) > 1:
+        search_term = " ".join(sys.argv[1:])
+    else:
+        try:
+            search_term = input("Enter search term: ").strip()
+        except (KeyboardInterrupt, EOFError):
+            print("\nOperation cancelled by user.")
+            sys.exit(0)
+
+    if not search_term:
+        print("Error: Search term cannot be empty.")
+        sys.exit(1)
+
+    print(f"\nFetching product details for: '{search_term}'...")
+    html_content = fetch_search_html(search_term)
+    products = parse_products(html_content, search_term)
+    display_products(products, search_term)
+
+
+if __name__ == "__main__":
+    main()
