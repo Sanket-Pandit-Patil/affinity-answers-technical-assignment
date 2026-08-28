@@ -50,8 +50,12 @@ if [ ! -s "$TEMP_CSV" ]; then
 fi
 
 # -----------------------------------------------------------------------------
-# 3. CSV Parsing & Year Extraction
+# 3. CSV Parsing, Year Extraction, Sorting & Output Formatting
 # -----------------------------------------------------------------------------
+# We use AWK with FPAT to parse CSV fields that contain quotes or commas.
+# CSV Schema: Symbol(1), Security(2), GICS Sector(3), GICS Sub-Industry(4),
+#             Headquarters Location(5), Date added(6), CIK(7), Founded(8)
+
 awk -F',' '
 BEGIN {
     # FPAT pattern matches unquoted fields or quoted string fields
@@ -78,4 +82,14 @@ NR > 1 {
     if (name != "" && location != "") {
         printf "%s\t%s\t%s\n", year, name, location
     }
-}' "$TEMP_CSV"
+}' "$TEMP_CSV" | sort -t $'\t' -k1,1n | awk -F'\t' '
+BEGIN {
+    printf "\n%-15s | %-45s | %-35s\n", "FOUNDING YEAR", "COMPANY NAME", "HEADQUARTERS LOCATION"
+    printf "%-15s-+-%-45s-+-%-35s\n", "---------------", "---------------------------------------------", "-----------------------------------"
+}
+{
+    printf "%-15s | %-45s | %-35s\n", $1, $2, $3
+}
+END {
+    printf "%-15s-+-%-45s-+-%-35s\n\n", "---------------", "---------------------------------------------", "-----------------------------------"
+}'
