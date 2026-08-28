@@ -7,3 +7,6 @@ __pycache__/
 .DS_Store
 *.tmp
 *.log
+
+# Local Interview Prep Guide (Not committed to GitHub)
+INTERVIEW_PREPARATION.md
