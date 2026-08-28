@@ -23,3 +23,31 @@ FROM
     taxonomy
 WHERE 
     species LIKE 'Acacia%';
+
+
+-- -----------------------------------------------------------------------------
+-- Question 2.B: Determine which type of wheat has the longest DNA sequence.
+--               Use information from the rfamseq and taxonomy tables.
+--               Return the relevant wheat type and its DNA sequence length.
+-- -----------------------------------------------------------------------------
+-- Explanation:
+-- Wheat species belong to the genus Triticum and common names containing 'wheat'
+-- (such as 'Triticum durum (durum wheat)'). We join 'rfamseq' (which records length)
+-- with 'taxonomy' on 'ncbi_id'. We filter species containing '%wheat%', aggregate
+-- by species to compute the maximum sequence length, and order descending to
+-- retrieve the single record with the longest sequence length.
+
+SELECT 
+    t.species AS wheat_type,
+    MAX(r.length) AS max_dna_sequence_length
+FROM 
+    rfamseq r
+JOIN 
+    taxonomy t ON r.ncbi_id = t.ncbi_id
+WHERE 
+    t.species LIKE '%wheat%'
+GROUP BY 
+    t.species
+ORDER BY 
+    max_dna_sequence_length DESC
+LIMIT 1;
