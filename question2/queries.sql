@@ -51,3 +51,43 @@ GROUP BY
 ORDER BY 
     max_dna_sequence_length DESC
 LIMIT 1;
+
+
+-- -----------------------------------------------------------------------------
+-- Question 2.C: Generate a paginated list containing:
+--               - Family name (family.rfam_id)
+--               - Family accession (family.rfam_acc)
+--               - Maximum DNA sequence length (MAX(rfamseq.length))
+--               Only include families where DNA sequence length > 1,000,000.
+--               Sorted by maximum DNA sequence length descending.
+--               Page size = 15 results. Return the 9th page of results.
+-- -----------------------------------------------------------------------------
+-- Pagination Logic:
+-- Page 1  -> rows 1-15   (OFFSET 0,  LIMIT 15)
+-- Page 2  -> rows 16-30  (OFFSET 15, LIMIT 15)
+-- ...
+-- Page 9  -> rows 121-135 (OFFSET (9 - 1) * 15 = 120, LIMIT 15)
+--
+-- Explanation:
+-- We join 'family' with 'full_region' (which links family accession 'rfam_acc'
+-- to sequence accession 'rfamseq_acc') and 'rfamseq' (which contains sequence 'length').
+-- We filter sequence length > 1,000,000, group by family accession and name, sort
+-- descending by the maximum sequence length, and apply pagination offset 120 with limit 15.
+
+SELECT 
+    f.rfam_id AS family_name,
+    f.rfam_acc AS family_accession,
+    MAX(r.length) AS max_dna_sequence_length
+FROM 
+    family f
+JOIN 
+    full_region fr ON f.rfam_acc = fr.rfam_acc
+JOIN 
+    rfamseq r ON fr.rfamseq_acc = r.rfamseq_acc
+WHERE 
+    r.length > 1000000
+GROUP BY 
+    f.rfam_acc, f.rfam_id
+ORDER BY 
+    max_dna_sequence_length DESC
+LIMIT 15 OFFSET 120;
