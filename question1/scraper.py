@@ -8,6 +8,7 @@ Description: Extracts product details (Name and Selling Price) from MDComputers 
 import sys
 import urllib.parse
 import urllib.request
+from bs4 import BeautifulSoup
 
 
 def fetch_search_html(search_term: str) -> str:
@@ -50,3 +51,67 @@ def fetch_search_html(search_term: str) -> str:
     except Exception as e:
         print(f"An unexpected error occurred while fetching search page: {e}")
         return ""
+
+
+def parse_products(html_content: str, search_term: str) -> list[dict[str, str]]:
+    """
+    Parses HTML content to extract product names and selling prices.
+    
+    Args:
+        html_content (str): HTML string of search results page.
+        search_term (str): Original search query to validate search page.
+        
+    Returns:
+        list[dict[str, str]]: List of dictionaries containing 'name' and 'price'.
+    """
+    if not html_content:
+        return []
+
+    soup = BeautifulSoup(html_content, 'html.parser')
+
+    # Verify if page is an active search results page
+    title_text = soup.title.get_text(strip=True) if soup.title else ""
+    h1_elem = soup.select_one('h1')
+    h1_text = h1_elem.get_text(strip=True) if h1_elem else ""
+
+    # If search term yielded no matching results, site falls back to home/hot selling page
+    is_valid_search_page = "Search -" in title_text or "Search -" in h1_text
+    if not is_valid_search_page:
+        return []
+
+    product_cards = soup.select('.product-grid-item')
+    products = []
+
+    for card in product_cards:
+        # Extract product title
+        title_a = card.select_one('.product-title a, h3.product-title a, .product-name a, h4 a, h3 a')
+        if title_a:
+            name = title_a.get_text(strip=True)
+        else:
+            img = card.select_one('img')
+            name = img.get('alt', '').strip() if img else "N/A"
+
+        if not name or name == "N/A":
+            continue
+
+        # Extract selling price (discounted ins price over strikethrough del price)
+        price_ins = card.select_one('.price ins .amount, .price .ins .amount, ins .amount')
+        if price_ins:
+            price = price_ins.get_text(strip=True)
+        else:
+            # Fallback to direct price text if no discount element exists
+            price_elem = card.select_one('.price .amount, .price')
+            if price_elem:
+                # Remove strikethrough price if present inside del tag
+                for del_tag in price_elem.select('del, .del'):
+                    del_tag.decompose()
+                price = price_elem.get_text(strip=True)
+            else:
+                price = "N/A"
+
+        products.append({
+            'name': name,
+            'price': price
+        })
+
+    return products
